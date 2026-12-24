@@ -398,3 +398,7 @@ main:has(> .request:nth-last-child(-n+2)) + .foot { margin-top: 0; } main > .req
 @media (max-width: 900px) { .hero-gauge { transition: opacity .3s; } .hero[data-at="0"] .hero-gauge { opacity: 0; } }
 .rq-done h3 { scroll-margin-top: 260px; }
 @media (max-width: 640px) { .wall-head { gap: 14px; } .wall-head .wall-act { order: 3; margin-left: 0; } .wall-sub { margin-top: 0; } }
+.below { list-style: none; padding: 0; margin-top: 36px; } .below li { padding: 20px 0; border-top: 1px solid var(--line); } .below a { font-size: 1.45rem; font-weight: 700; font-stretch: 112%; color: var(--navy); text-decoration: none; } .below a:hover { color: var(--red); } .below p { margin-top: 6px; max-width: 42em; color: var(--soft); }
+.topics-nav { padding-top: 48px; margin: 0; } .topics-nav + .sec, .wrap:has(.topics-nav) + .sec { padding-top: 36px; } .topics-nav a { padding: 10px 18px; border-radius: 4px; background: var(--ice); color: var(--ink); font-weight: 560; text-decoration: none; } .topics-nav a[aria-current] { background: var(--navy); color: #fff; }
+.foot-brand address { margin-top: 18px; }
+@media (min-width: 1121px) { .nav > ul > li:nth-last-child(-n+2) .sub { left: auto; right: -10px; } }

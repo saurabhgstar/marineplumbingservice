@@ -1,5 +1,5 @@
 import Gallery from "@/components/Gallery";
-import { Ld, PageHead, RequestBlock } from "@/components/blocks";
+import { Below, Ld, PageHead, RequestBlock } from "@/components/blocks";
 import { crumbsLd, graph, meta } from "@/lib/seo";
 import { getGallery, getPage } from "@/lib/store";
 
@@ -11,6 +11,7 @@ export default async function GalleryPage() {
     <>
       <PageHead title={p?.title ?? "Gallery"} intro={p?.intro} crumbs={crumbs} />
       <section className="sec"><div className="wrap"><Gallery photos={photos.map(({ id, image, alt, category }) => ({ id, image, alt, category }))} /></div></section>
+      <Below of="gallery" />
       <RequestBlock /><Ld data={graph(crumbsLd(crumbs))} />
     </>
   );

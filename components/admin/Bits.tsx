@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { addRedirect, addUser, changePassword, deleteLead, deleteRedirect, deleteUser, login, updateLead, type Result } from "@/app/admin/actions";
+import { addRedirect, addUser, changePassword, deleteLead, deleteRedirect, deleteUser, login, sendTest, updateLead, type Result } from "@/app/admin/actions";
 import type { LeadStatus } from "@/lib/types";
 
 export const STATUS: [LeadStatus, string][] = [["new", "New"], ["contacted", "Contacted"], ["scheduled", "Scheduled"], ["done", "Done"], ["spam", "Spam"]];
@@ -47,4 +47,10 @@ export function Importer({ count }: { count: number }) {
   return <><section className="card"><h2>Photos and files</h2><p>{count ? `${count} photos and files still load from the old website. Copy them here before the domain moves to this site, or they’ll stop working.` : "Everything has been copied. Nothing depends on the old website."}</p>{!!count && <button type="button" className="b main" disabled={busy} onClick={files}>{busy ? "Copying…" : "Copy photos and files"}</button>}{at && <progress max={at[1]} value={at[0]} aria-label="Copy progress" />}</section>
     <section className="card"><h2>Original article and policy text</h2><p>The articles and policies here were rewritten for clarity. Use this to replace them with the exact text from the old website instead. It overwrites any edits you’ve made to them.</p>{ask ? <span className="ask">Replace the current text? <button type="button" className="b red" onClick={texts}>Replace</button><button type="button" className="b quiet" onClick={() => setAsk(false)}>Keep it</button></span> : <button type="button" className="b" disabled={busy} onClick={() => setAsk(true)}>Bring back the original text</button>}</section>
     {!!log.length && <section className="card" role="status"><ul className="log">{log.map((l) => <li key={l}>{l}</li>)}</ul></section>}</>;
+}
+
+export function MailTest({ ready, to }: { ready: boolean; to: string }) {
+  const [v, setV] = useState(to); const [r, setR] = useState<Result>({}); const [busy, go] = useTransition();
+  return <section className="card"><h2>{ready ? "Requests are emailed to you" : "Requests aren’t emailed yet"}</h2><p>{ready ? "Send a test whenever you change the settings below." : "Fill in the email settings below and save. Then send a test. Until then, requests are only saved in this dashboard."}</p>
+    <form className="row" onSubmit={(e) => { e.preventDefault(); setR({}); go(async () => setR(await sendTest(v))); }}><input type="email" aria-label="Send the test to" placeholder="you@example.com" value={v} onChange={(e) => setV(e.target.value)} style={{ maxWidth: 320 }} /><button className="b" disabled={busy}>{busy ? "Sending…" : "Send a test"}</button><span role="status" className={r.ok ? "good-t" : "aerr"}>{r.message}</span></form></section>;
 }

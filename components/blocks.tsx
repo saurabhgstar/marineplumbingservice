@@ -4,9 +4,9 @@ import LiveReviews from "./LiveReviews";
 import RequestPanel from "./RequestPanel";
 import ReviewWall from "./ReviewWall";
 import { googleOn } from "@/lib/google";
-import { getAreas, getHome, getReviews, getSite } from "@/lib/store";
+import { getAreas, getForm, getHome, getLabels, getPages, getReviews, getSite } from "@/lib/store";
 import type { Faq } from "@/lib/types";
-import { safeJson, tel } from "@/lib/util";
+import { pagePath, safeJson, tel } from "@/lib/util";
 import Stage from "./three/Stage";
 import type { SceneKind } from "@/lib/types";
 
@@ -31,18 +31,18 @@ export function Water({ flip = false }: { flip?: boolean }) {
   return <div className={`water ${flip ? "flip" : ""}`} aria-hidden="true">{[0, 1].map((k) => <svg key={k} viewBox="0 0 1440 60" preserveAspectRatio="none"><path d={d} /></svg>)}</div>;
 }
 
-export function Faqs({ faqs, title = "Common questions" }: { faqs?: Faq[]; title?: string }) {
+export async function Faqs({ faqs, title }: { faqs?: Faq[]; title?: string }) {
   if (!faqs?.length) return null;
-  return <div className="faqs"><h2 data-in="wipe">{title}</h2><div>{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div></div>;
+  return <div className="faqs"><h2 data-in="wipe">{title ?? (await getLabels()).faqs}</h2><div>{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div></div>;
 }
 
 export async function RequestBlock({ pick, title, text }: { pick?: string; title?: string; text?: string }) {
-  const [site, home, areas] = await Promise.all([getSite(), getHome(), getAreas()]);
+  const [site, form, areas] = await Promise.all([getSite(), getForm(), getAreas()]);
   return (
     <section className="request" id="request">
-      <RequestPanel consent={site.consent} phone={site.phone} tel={tel(site.phone)} pick={pick} enabled={site.enable3d}>
-        <h2>{title ?? home.formTitle}</h2>
-        <p>{text ?? home.formText}</p>
+      <RequestPanel form={{ topics: form.topics.filter((t) => t.label), stepOne: form.stepOne || "What do you need help with?", stepTwo: form.stepTwo || "How can we reach you?", moreLabel: form.moreLabel || "Tell us more", button: form.button || "Send request", showAddress: form.showAddress !== false, requireEmail: !!form.requireEmail, doneTitle: form.doneTitle || "Request sent", doneText: form.doneText || "", consent: form.showConsent !== false ? form.consent : "" }} phone={site.phone} tel={tel(site.phone)} pick={pick} enabled={site.enable3d}>
+        <h2>{title ?? form.title}</h2>
+        <p>{text ?? form.text}</p>
         <a className="big-phone" href={tel(site.phone)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" /></svg>{site.phone}</a>
         {site.hours && <p>{site.hours}</p>}
         <address>{site.street}{site.suite && <>, {site.suite}</>}<br />{site.city}, {site.region} {site.zip}</address>
@@ -68,7 +68,7 @@ export async function Reviews({ all = false }: { all?: boolean }) {
         <LiveReviews id={site.elfsightGoogle!} name="Google" link={link("google")} />
       </div>}
       {(!widget || (all && own.length > 0)) && <ReviewWall own={own} live={google} title={widget ? "More reviews" : all ? "Latest reviews" : title} link={link("google")} />}
-      {all && site.elfsightBbb && <div className="wrap" style={{ marginTop: 64 }}><div className="wall-head"><h2 data-in="wipe">Reviews on BBB</h2></div><LiveReviews id={site.elfsightBbb} name="BBB" link={link("bbb")} /></div>}
+      {all && site.elfsightBbb && <div className="wrap" style={{ marginTop: 64 }}><div className="wall-head"><h2 data-in="wipe">{(await getLabels()).bbb}</h2></div><LiveReviews id={site.elfsightBbb} name="BBB" link={link("bbb")} /></div>}
     </section>
   );
 }
@@ -86,4 +86,11 @@ export async function Offers() {
 
 export function Strip({ photos }: { photos: { id: string; image: string; alt: string }[] }) {
   return <ul className="strip" tabIndex={0} aria-label="Photos of recent work">{photos.map((p) => <li key={p.id}><Photo src={p.image} alt={p.alt} width={700} height={900} sizes="(max-width: 700px) 70vw, 360px" /></li>)}</ul>;
+}
+
+/* Subpages added in the dashboard, listed on their main page. */
+export async function Below({ of }: { of: string }) {
+  const kids = (await getPages()).filter((x) => x.parent === of);
+  if (!kids.length) return null;
+  return <section className="sec"><div className="wrap narrow"><ul className="below">{kids.map((x) => <li key={x.id}><Link href={pagePath(x)}>{x.title}</Link>{x.intro && <p>{x.intro}</p>}</li>)}</ul></div></section>;
 }

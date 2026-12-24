@@ -7,7 +7,7 @@ import { list, save } from "./store";
 /* Copies photos, PDFs and original article text from the old WordPress site. Run it before the domain is switched over. */
 export const OLD = "https://marineplumbingservice.com";
 const from = () => (process.env.OLD_SITE_ORIGIN || OLD).replace(/\/$/, "");
-const NAMES = [...collections.map((c) => c.name), "home", "site", "seo"];
+const NAMES = [...collections.map((c) => c.name), "home", "site", "seo", "code"];
 const FILE = /https:\/\/marineplumbingservice\.com\/wp-content\/uploads\/[^\s"')\\]+/g;
 
 export async function pending() {

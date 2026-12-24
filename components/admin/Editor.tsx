@@ -53,8 +53,12 @@ function Input({ f, value, set, error, prefix, locked }: { f: Field; value: any;
   else if (f.type === "image") el = <ImageField id={id} value={v} set={set} />;
   else if (f.type === "images") el = <Images value={value ?? []} set={set} />;
   else if (f.type === "list") el = <List f={f} value={value ?? []} set={set} prefix={`${id}-`} />;
+  else if (f.type === "color") el = <span className="colr"><input type="color" value={/^#[0-9a-f]{6}$/i.test(v) ? v : "#000000"} onChange={(e) => set(e.target.value)} aria-label={`${f.label}, color picker`} /><input {...p} type="text" value={v} onChange={(e) => set(e.target.value)} /></span>;
+  else if (f.type === "code") el = <textarea {...p} className="codebox" rows={9} spellCheck={false} autoCapitalize="off" value={v} onChange={(e) => set(e.target.value)} placeholder="<script>…</script>" />;
+  else if (f.type === "password") el = <input {...p} type="password" autoComplete="new-password" value={v} onChange={(e) => set(e.target.value)} placeholder={f.help === "saved" ? "Saved. Type here to replace it." : ""} />;
+  else if (f.suggest) el = <><input {...p} type="text" list={`${id}-l`} value={v} onChange={(e) => set(e.target.value)} /><datalist id={`${id}-l`}>{f.suggest.map((x) => { const [u, l] = x.split("\t"); return <option key={x} value={u}>{l ?? u}</option>; })}</datalist></>;
   else el = <input {...p} type={f.type === "date" ? "date" : f.type === "number" ? "number" : "text"} value={v} disabled={locked} inputMode={f.type === "url" ? "url" : undefined} onChange={(e) => set(e.target.value)} />;
-  return <div className={`af ${wide ? "wide" : ""}`}><label htmlFor={id}>{f.label}</label>{el}{(error || f.help) && <p id={`${id}-h`} className={error ? "aerr" : "ahelp"}>{error || (locked ? "The site needs this address, so it can’t change." : f.help)}</p>}</div>;
+  return <div className={`af ${wide ? "wide" : ""}`}><label htmlFor={id}>{f.label}</label>{el}{(error || f.help) && <p id={`${id}-h`} className={error ? "aerr" : "ahelp"}>{error || (locked ? "The site needs this address, so it can’t change." : f.type === "password" ? "Kept encrypted, and never shown again." : f.help)}</p>}</div>;
 }
 function Images({ value, set }: { value: string[]; set: Set }) {
   const [open, setOpen] = useState(false);
@@ -62,13 +66,24 @@ function Images({ value, set }: { value: string[]; set: Set }) {
 }
 function List({ f, value, set, prefix }: { f: Field; value: any[]; set: Set; prefix: string }) {
   const move = (i: number, d: number) => { const n = [...value]; [n[i], n[i + d]] = [n[i + d], n[i]]; set(n); };
+  const [open, setOpen] = useState<number | null>(null);
+  const body = (row: any, i: number) => <>
+    {f.fields!.map((x) => <Input key={x.name} f={x} prefix={`${prefix}${i}-`} value={row[x.name]} set={(v) => set(value.map((r, k) => (k === i ? { ...r, [x.name]: v } : r)))} />)}
+    <div className="lst-b"><button type="button" className="b quiet" disabled={!i} onClick={() => { move(i, -1); setOpen(i - 1); }}>Move up</button><button type="button" className="b quiet" disabled={i === value.length - 1} onClick={() => { move(i, 1); setOpen(i + 1); }}>Move down</button><button type="button" className="b quiet red" onClick={() => { set(value.filter((_, k) => k !== i)); setOpen(null); }}>Remove</button></div>
+  </>;
   return (
-    <div className="lst">{value.map((row, i) => (
-      <fieldset key={i}><legend className="sr">Item {i + 1}</legend>
-        {f.fields!.map((x) => <Input key={x.name} f={x} prefix={`${prefix}${i}-`} value={row[x.name]} set={(v) => set(value.map((r, k) => (k === i ? { ...r, [x.name]: v } : r)))} />)}
-        <div className="lst-b"><button type="button" className="b quiet" disabled={!i} onClick={() => move(i, -1)}>Move up</button><button type="button" className="b quiet" disabled={i === value.length - 1} onClick={() => move(i, 1)}>Move down</button><button type="button" className="b quiet red" onClick={() => set(value.filter((_, k) => k !== i))}>Remove</button></div>
-      </fieldset>))}
-      <button type="button" className="b" onClick={() => set([...value, {}])}>Add another</button></div>
+    <div className="lst">{value.map((row, i) => {
+      if (!f.titleField) return <fieldset key={i}><legend className="sr">Item {i + 1}</legend>{body(row, i)}</fieldset>;
+      const n = f.fields!.filter((x) => x.type === "list").reduce((t, x) => t + (row[x.name]?.length ?? 0), 0);
+      const auto = row.auto && f.fields!.find((x) => x.name === "auto")?.options?.find(([k]) => k === row.auto)?.[1];
+      return (
+        <div className={`fold ${open === i ? "on" : ""}`} key={i}>
+          <button type="button" className="fold-h" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}><b>{row[f.titleField] || "New item"}</b><small>{[row.url, auto && auto.toLowerCase(), n > 0 && `${n} link${n > 1 ? "s" : ""}`].filter(Boolean).join(", ")}</small></button>
+          {open === i && <fieldset><legend className="sr">{row[f.titleField] || `Item ${i + 1}`}</legend>{body(row, i)}</fieldset>}
+        </div>
+      );
+    })}
+      <button type="button" className="b" onClick={() => { set([...value, {}]); setOpen(value.length); }}>{value.length ? "Add another" : "Add one"}</button></div>
   );
 }
 
@@ -87,6 +102,7 @@ function SeoPanel({ seo, set, base, suffix, url }: { seo: any; set: Set; base: {
         <div className="af"><label htmlFor="seo-k">Target phrase</label><input id="seo-k" value={seo.keyphrase ?? ""} onChange={up("keyphrase")} /><p className="ahelp">{key ? `${title.toLowerCase().includes(key) ? "In the title" : "Missing from the title"}. ${desc.toLowerCase().includes(key) ? "In the description" : "Missing from the description"}.` : "What someone would type into Google to find this page."}</p></div>
         <div className="af"><label htmlFor="seo-c">Canonical link</label><input id="seo-c" value={seo.canonical ?? ""} onChange={up("canonical")} /><p className="ahelp">Leave empty unless this page copies another one.</p></div>
         <div className="af wide"><span className="lbl">Share image</span><div className="imgf">{/* eslint-disable-next-line @next/next/no-img-element */}{seo.image ? <img src={seo.image} alt="" /> : <span className="imgf-none">Uses the page photo</span>}<div><button type="button" className="b" onClick={() => setImg(true)}>Choose</button>{seo.image && <button type="button" className="b quiet" onClick={() => set({ ...seo, image: "" })}>Remove</button>}</div></div></div>
+        <Input f={{ name: "metaTags", label: "Extra meta tags for this page", type: "list", titleField: "name", fields: [{ name: "name", label: "Name", type: "text", help: "For example: author" }, { name: "content", label: "Content", type: "text" }] }} prefix="seo-" value={seo.metaTags} set={(v) => set({ ...seo, metaTags: v })} />
         <div className="af wide"><label className="tog"><input type="checkbox" role="switch" checked={!!seo.noindex} onChange={(e) => set({ ...seo, noindex: e.target.checked })} /><i /><span>Hide from search engines</span></label></div>
       </div>
       {img && <MediaPicker onClose={() => setImg(false)} onPick={(m) => { set({ ...seo, image: m.url }); setImg(false); }} />}
@@ -94,7 +110,7 @@ function SeoPanel({ seo, set, base, suffix, url }: { seo: any; set: Set; base: {
   );
 }
 
-type Props = { kind: "doc" | "single"; name: string; id: string | null; one?: string; sections: { title: string; fields: Field[] }[]; initial: any; seo?: boolean; suffix: string; site: string; prefix?: string; titleField?: string; view?: string; lockSlug?: boolean; canDelete?: boolean };
+type Props = { kind: "doc" | "single"; name: string; id: string | null; one?: string; sections: { title: string; about?: string; fields: Field[] }[]; initial: any; seo?: boolean; suffix: string; site: string; prefix?: string; titleField?: string; view?: string; lockSlug?: boolean; canDelete?: boolean };
 export default function Editor(p: Props) {
   const router = useRouter();
   const [d, setD] = useState<any>(p.initial);
@@ -102,12 +118,13 @@ export default function Editor(p: Props) {
   const [dirty, setDirty] = useState(false);
   const [busy, go] = useTransition();
   const [ask, setAsk] = useState(false);
+  const pw = p.sections.flatMap((s) => s.fields).filter((f) => f.type === "password").map((f) => f.name);
   const put = (k: string) => (v: any) => { setD((x: any) => ({ ...x, [k]: v })); setDirty(true); setR({}); };
   const submit = () => go(async () => {
     try {
       const res = p.kind === "doc" ? await saveDoc(p.name, p.id, d) : await saveSingle(p.name, d);
       setR(res);
-      if (res.ok) { setDirty(false); if (p.kind === "doc" && !p.id) router.replace(`/admin/c/${p.name}/${res.id}/`); router.refresh(); }
+      if (res.ok) { setDirty(false); setD((x: any) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, pw.includes(k) ? "" : v]))); if (p.kind === "doc" && !p.id) router.replace(`/admin/c/${p.name}/${res.id}/`); router.refresh(); }
       else if (res.errors) requestAnimationFrame(() => (document.querySelector("[aria-invalid=true]") as HTMLElement)?.focus());
     } catch { setR({ message: "Not saved. Check your connection and try again." }); }
   });
@@ -119,14 +136,14 @@ export default function Editor(p: Props) {
     return () => { removeEventListener("beforeunload", leave); removeEventListener("keydown", key); };
   }, [dirty]);
   const slug = d.slug || "";
-  const url = p.kind === "doc" ? `${p.site}${p.prefix ?? "/"}${slug ? `${slug}/` : ""}` : `${p.site}/`;
+  const url = p.kind === "doc" ? `${p.site}${p.prefix ?? "/"}${d.parent ? `${d.parent}/` : ""}${slug ? `${slug}/` : ""}` : `${p.site}/`;
   return (
     <form className="edit" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
-      {p.sections.map((s) => <section className="card" key={s.title}>{s.title && <h2>{s.title}</h2>}<div className="agrid">{s.fields.map((f) => <Input key={f.name} f={f} prefix="i-" value={d[f.name]} set={put(f.name)} error={r.errors?.[f.name]} locked={f.type === "slug" && p.lockSlug} />)}</div></section>)}
+      {p.sections.map((s) => <section className="card" key={s.title}>{s.title && <h2>{s.title}</h2>}{s.about && <p>{s.about}</p>}<div className="agrid">{s.fields.map((f) => <Input key={f.name} f={f} prefix="i-" value={d[f.name]} set={put(f.name)} error={r.errors?.[f.name]} locked={f.type === "slug" && p.lockSlug} />)}</div></section>)}
       {p.seo && <SeoPanel seo={d.seo ?? {}} set={put("seo")} suffix={p.suffix} url={url} base={{ title: d[p.titleField ?? "title"] ?? "", description: d.summary || d.excerpt || d.intro || d.heroText || "" }} />}
       <div className="savebar" role="status">
         <p className={r.message ? "aerr" : ""}>{r.message ?? (busy ? "Saving…" : dirty ? "You have unsaved changes" : r.ok ? "Saved. It’s live now." : "")}</p>
-        {p.canDelete && p.id && (ask ? <span className="ask">Delete this for good? <button type="button" className="b red" onClick={() => go(async () => { const x = await deleteDoc(p.name, p.id!); if (x.ok) { setDirty(false); router.push(`/admin/c/${p.name}/`); router.refresh(); } else { setR(x); setAsk(false); } })}>Delete</button><button type="button" className="b quiet" onClick={() => setAsk(false)}>Keep it</button></span> : <button type="button" className="b quiet red" onClick={() => setAsk(true)}>Delete</button>)}
+        {p.canDelete && p.id && (ask ? <span className="ask">Delete this for good? <button type="button" className="b red" onClick={() => go(async () => { const x = await deleteDoc(p.name, p.id!); if (x.ok) { setDirty(false); router.push(p.name === "pages" ? "/admin/pages/" : `/admin/c/${p.name}/`); router.refresh(); } else { setR(x); setAsk(false); } })}>Delete</button><button type="button" className="b quiet" onClick={() => setAsk(false)}>Keep it</button></span> : <button type="button" className="b quiet red" onClick={() => setAsk(true)}>Delete</button>)}
         {p.view && p.id && d.published !== false && <Link className="b quiet" href={p.view} target="_blank">View on site</Link>}
         <button className="b main" disabled={busy}>Save</button>
       </div>

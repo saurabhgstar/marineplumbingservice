@@ -1,7 +1,8 @@
 import "server-only";
+import { labels } from "./seed/settings";
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
-import type { Area, Doc, Home, Page, Post, Project, Photo, Redirect, Resource, Review, Service, Site, SeoSettings, TeamMember, Lead } from "./types";
+import type { Area, Code, Doc, Form, Home, Menu, Page, Post, Project, Photo, Redirect, Resource, Review, Service, Site, SeoSettings, TeamMember, Lead } from "./types";
 
 /* Every kind of content is a JSON document in one table. Reads come from memory and are
    refreshed after each save, or after 30 seconds if another server process made the change. */
@@ -61,6 +62,9 @@ const one = async <T>(name: string) => (await list<T>(name))[0] as T & Doc;
 export const getSite = () => one<Site>("site");
 export const getHome = () => one<Home>("home");
 export const getSeo = () => one<SeoSettings>("seo");
+export const getForm = () => one<Form>("form");
+export const getMenu = () => one<Menu>("menu");
+export const getCode = () => one<Code>("code");
 export const getServices = async () => live(await list<Service>("services"));
 export const getPosts = async () =>
   live(await list<Post>("posts"))
@@ -76,3 +80,8 @@ export const getPages = async () => live(await list<Page>("pages"));
 export const getPage = async (slug: string) => (await list<Page>("pages")).find((p) => p.slug === slug) ?? null;
 export const getRedirects = () => list<Redirect>("redirects");
 export const getLeads = async () => (await list<Lead>("leads")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+export async function getLabels(): Promise<typeof labels> {
+  const d = (await one<any>("labels")) ?? {};
+  return Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, d[k] || v])) as typeof labels;
+}

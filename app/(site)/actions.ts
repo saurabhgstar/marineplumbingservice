@@ -1,6 +1,6 @@
 "use server";
 import { after } from "next/server";
-import { save } from "@/lib/store";
+import { getForm, save } from "@/lib/store";
 import { mailLead } from "@/lib/mail";
 import { tooMany } from "@/lib/limit";
 import type { Lead } from "@/lib/types";
@@ -12,7 +12,10 @@ export async function sendLead(_: LeadState, form: FormData): Promise<LeadState>
   const values = { firstName: v("firstName", 80), lastName: v("lastName", 80), email: v("email", 160), phone: v("phone", 40), street: v("street"), city: v("city", 80), zip: v("zip", 12), issue: v("issue", 4000), topic: v("topic", 60) };
   // A hidden field that people never see. Only bots fill it in.
   if (v("company")) return { ok: true };
+  const set = await getForm();
+  if (!set.topics.some((t) => t.label === values.topic)) values.topic = "";
   const errors: Record<string, string> = {};
+  if (set.requireEmail && !values.email) errors.email = "Enter your email address";
   if (!values.firstName) errors.firstName = "Enter your first name";
   if (values.phone.replace(/\D/g, "").length < 10) errors.phone = "Enter a 10-digit phone number";
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = "Check the email address";

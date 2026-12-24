@@ -3,6 +3,7 @@ import type { Db } from "../db";
 import { ensureAdmin } from "../auth";
 import { services } from "./services";
 import { posts, pages, areas, resources } from "./content";
+import { areasPage, brand, code, labels, form, menu } from "./settings";
 import { gallery, home, redirects, seo, site, team } from "./basics";
 
 /* Fills an empty database with the client's content. Never touches a database that already has any. */
@@ -36,10 +37,28 @@ export async function seed(db: Db) {
 async function upgrade(db: Db) {
   const patch = async (id: string, fn: (d: any) => boolean, collection = id) => {
     const [r] = await db.all("SELECT data FROM docs WHERE collection=? AND id=?", [collection, id]);
-    if (!r) return;
+    if (!r) return false;
     const d = JSON.parse(r.data);
-    if (fn(d)) await db.run("UPDATE docs SET data=? WHERE collection=? AND id=?", [JSON.stringify(d), collection, id]);
+    const changed = fn(d);
+    if (changed) await db.run("UPDATE docs SET data=? WHERE collection=? AND id=?", [JSON.stringify(d), collection, id]);
+    return changed;
   };
+  const at = new Date().toISOString();
+  const add = async (collection: string, id: string, data: object, sort = 0) => {
+    const [r] = await db.all("SELECT id FROM docs WHERE id=?", [id]);
+    if (!r) await db.run(`INSERT ${db.kind === "mysql" ? "IGNORE" : "OR IGNORE"} INTO docs (id,collection,sort,data,created_at,updated_at) VALUES (?,?,?,?,?,?)`, [id, collection, sort, JSON.stringify(data), at, at]);
+    return !r;
+  };
+  // Form wording and the notification address used to live in other settings. Carry over whatever was entered there.
+  const read = async (id: string) => { const [r] = await db.all("SELECT data FROM docs WHERE collection=? AND id=?", [id, id]); return r ? JSON.parse(r.data) : {}; };
+  const [s0, h0] = [await read("site"), await read("home")];
+  await add("form", "form", { ...form, title: h0.formTitle || form.title, text: h0.formText || form.text, consent: s0.consent || form.consent, notifyEmail: s0.notifyEmail || "" });
+  await add("menu", "menu", menu);
+  await add("code", "code", code);
+  await add("labels", "labels", labels);
+  await patch("site", (d) => { if (d.favicon !== undefined) return false; Object.assign(d, brand, { ...d, favicon: brand.favicon }); return true; });
+  // A page can be deleted on purpose, so only add this one while the marker is missing.
+  await patch("seo", (d) => { if (d.areasPage) return false; d.areasPage = true; return true; }).then(async (fresh) => { if (fresh) await add("pages", "pages-service-areas", areasPage, 20); });
   await patch("site", (d) => {
     if (d.elfsightGoogle !== undefined) return false;
     for (const k of ["elfsightGoogle", "elfsightBbb", "realworkUrl", "hoursSchema"] as const) d[k] = site[k];

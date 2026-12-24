@@ -1,4 +1,9 @@
-import type { SceneKind } from "./types";
-export const TOPICS = ["No hot water", "A leak", "Gas line", "Pressure or noise", "Toilet", "Something else"];
+import type { SceneKind, Topic } from "./types";
+export const TOPIC_ICONS: [string, string][] = [["heater", "Water heater"], ["leak", "Dripping tap"], ["gas", "Flame"], ["pressure", "Gauge"], ["toilet", "Toilet"], ["other", "Wrench"]];
+export const topics: Topic[] = [
+  { label: "No hot water", icon: "heater" }, { label: "A leak", icon: "leak" }, { label: "Gas line", icon: "gas" },
+  { label: "Pressure or noise", icon: "pressure" }, { label: "Toilet", icon: "toilet" }, { label: "Something else", icon: "other" },
+];
 /* Which choice to preselect on each service page. */
-export const topicFor = (k: SceneKind) => ({ heater: 0, flush: 0, manifold: 1, pinhole: 1, corrosion: 1, gas: 2, pressure: 3, toilet: 4, building: 5 })[k];
+const BY_SCENE: Record<SceneKind, string> = { heater: "heater", flush: "heater", manifold: "leak", pinhole: "leak", corrosion: "leak", gas: "gas", pressure: "pressure", toilet: "toilet", building: "other" };
+export const topicFor = (list: Topic[], k: SceneKind) => list.find((t) => t.icon === BY_SCENE[k])?.label;

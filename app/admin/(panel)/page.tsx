@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { STATUS_LABEL } from "@/lib/status";
+import { mailReady } from "@/lib/mail";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { googleOn } from "@/lib/google";
 import { pending } from "@/lib/importer";
-import { getLeads, getPosts, getReviews, getSite, list } from "@/lib/store";
+import { getForm, getLeads, getPosts, getReviews, getSite, list } from "@/lib/store";
 export default async function Overview() {
   const u = await requireUser();
-  const [leads, a, waiting, reviews, projects, site, posts] = await Promise.all([getLeads(), audit(), pending(), getReviews(), list("projects"), getSite(), getPosts()]);
+  const [leads, a, waiting, reviews, projects, site, posts, form] = await Promise.all([getLeads(), audit(), pending(), getReviews(), list("projects"), getSite(), getPosts(), getForm()]);
   const month = new Date(Date.now() - 30 * 864e5).toISOString();
   const real = leads.filter((l) => l.status !== "spam");
   const score = Math.round(a.rows.reduce((n, r) => n + r.score, 0) / a.rows.length);
   const todo = [
-    waiting.length && ["Copy photos and files from the old website", "/admin/import/"], !site.notifyEmail && ["Add an email address for new requests", "/admin/s/site/"], !googleOn() && !site.elfsightGoogle && !reviews.length && ["Connect live reviews, or add a few by hand", "/admin/s/site/"], !site.realworkUrl && ["Connect the RealWork job map", "/admin/s/site/"],
+    waiting.length && ["Copy photos and files from the old website", "/admin/import/"], !mailReady(form) && ["Set up email for new requests", "/admin/s/form/"], !googleOn() && !site.elfsightGoogle && !reviews.length && ["Connect live reviews, or add a few by hand", "/admin/s/site/"], !site.realworkUrl && ["Connect the RealWork job map", "/admin/s/site/"],
     !projects.length && ["Add your first project", "/admin/c/projects/"], !site.hours && ["Add opening hours", "/admin/s/site/"], !site.financingUrl && ["Add the financing application link", "/admin/s/site/"],
     ...a.site.map((s) => [s.text, "/admin/seo/"]),
   ].filter(Boolean) as [string, string][];

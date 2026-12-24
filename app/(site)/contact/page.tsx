@@ -1,4 +1,4 @@
-import { Ld, PageHead, RequestBlock } from "@/components/blocks";
+import { Below, Ld, PageHead, RequestBlock } from "@/components/blocks";
 import { crumbsLd, graph, meta } from "@/lib/seo";
 import { getPage, getSite } from "@/lib/store";
 
@@ -10,7 +10,8 @@ export default async function Contact() {
   return (
     <>
       <PageHead title={p?.title ?? "Contact"} intro={p?.intro} crumbs={crumbs} />
-      <RequestBlock title="Send us the details" text="The more you tell us, the better prepared we’ll be. If you have a tankless heater, include the model and any error code." />
+      <Below of="contact" />
+      <RequestBlock />
       <section className="map"><iframe title={`Map showing ${site.street}, ${site.city}`} src={`https://www.google.com/maps?q=${q}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></section>
       <Ld data={graph(crumbsLd(crumbs))} />
     </>

@@ -1,4 +1,4 @@
-import { Ld, PageHead, RequestBlock, Reviews } from "@/components/blocks";
+import { Below, Ld, PageHead, RequestBlock, Reviews } from "@/components/blocks";
 import { crumbsLd, graph, meta } from "@/lib/seo";
 import { getPage } from "@/lib/store";
 
@@ -10,6 +10,7 @@ export default async function ReviewsPage() {
     <>
       <PageHead title={p?.title ?? "Reviews"} intro={p?.intro} crumbs={crumbs} />
       <Reviews all />
+      <Below of="reviews" />
       <RequestBlock /><Ld data={graph(crumbsLd(crumbs))} />
     </>
   );

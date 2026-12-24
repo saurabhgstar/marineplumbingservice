@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import DocList from "@/components/admin/DocList";
 import { requireUser } from "@/lib/auth";
 import { collection } from "@/lib/schema";
@@ -7,6 +7,7 @@ import { list } from "@/lib/store";
 export default async function CollectionPage({ params }: { params: Promise<{ collection: string }> }) {
   await requireUser();
   const c = collection((await params).collection); if (!c) notFound();
+  if (c.name === "pages") redirect("/admin/pages/");
   let docs = await list<any>(c.name);
   if (c.name === "posts") docs = [...docs].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const rows = docs.map((d) => ({ id: d.id, title: d[c.title], sub: c.path ? c.path(d) : d.category || d.group || d.role || d.source || d.place || "", image: c.image ? d[c.image] ?? "" : undefined, hidden: d.published === false }));

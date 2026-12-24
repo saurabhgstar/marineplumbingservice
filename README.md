@@ -41,6 +41,20 @@ It also runs on any host with Node and MySQL. On Vercel, use an external MySQL d
 | `lib/seed` | Starting content, used only when the database is empty |
 | `lib/seo.ts` | Page metadata and structured data |
 
+## What you can change in the dashboard
+
+- **Pages, All pages**: every page, with its subpages under it. Add, edit, hide or move pages here. Moving or renaming a page redirects the old address.
+- **Blog**: articles and the blog page.
+- **Design**: header and footer menus, repeated headings, logo, favicon, brand colors, files, and custom code for the header, start of the body and footer.
+- **SEO**: search settings, meta tags for the whole site, and a check of every page. Each page also has its own title, description, share image and meta tags at the bottom of its edit screen.
+- **Settings, Contact form**: who gets the requests, the mail account that sends them, the automatic reply, the questions and the wording. Press "Send a test" after saving.
+
+Custom code, logo, contact form, SEO settings and business details need the admin role. Editors can change everything else.
+
+The mail password is stored encrypted. The key comes from `APP_SECRET`, or `DATABASE_URL` if that isn't set. If either changes, enter the mail password again.
+
+If custom code breaks the website, open `/admin/s/code/`. The dashboard never runs that code, so it always opens.
+
 ## Reviews and the job map
 
 - **Google and BBB reviews** come live from the client's own Elfsight widgets, the same ones the old site used. The IDs are in Business details, under "Live reviews and jobs". The client's Elfsight plan must stay active, and the new domain must be allowed in it.

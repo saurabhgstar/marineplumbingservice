@@ -1,7 +1,7 @@
 import Md from "@/components/Md";
 import JobMap from "@/components/JobMap";
 import Photo from "@/components/Photo";
-import { Ld, PageHead, RequestBlock, Strip } from "@/components/blocks";
+import { Below, Ld, PageHead, RequestBlock, Strip } from "@/components/blocks";
 import { crumbsLd, graph, meta } from "@/lib/seo";
 import { getGallery, getPage, getProjects, getSite } from "@/lib/store";
 import { longDate } from "@/lib/util";
@@ -19,6 +19,7 @@ export default async function Projects() {
         <article key={x.id}><div className="project-photos">{(x.images ?? []).map((src, i) => <Photo key={src} src={src} alt={`${x.title}, photo ${i + 1}`} width={900} height={700} sizes="(max-width: 900px) 100vw, 50vw" />)}</div>
           <div><h2>{x.title}</h2><p className="role">{[x.service, x.place, longDate(x.date)].filter(Boolean).join(", ")}</p><Md>{x.text}</Md></div></article>))}</div></section>
         : <section className="sec work"><Strip photos={strip.map(({ id, image, alt }) => ({ id, image, alt }))} /></section>}
+      <Below of="recent-projects" />
       <RequestBlock /><Ld data={graph(crumbsLd(crumbs))} />
     </>
   );

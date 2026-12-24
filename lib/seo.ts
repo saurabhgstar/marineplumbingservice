@@ -1,8 +1,12 @@
 import "server-only";
 import type { Metadata } from "next";
-import type { Faq, Post, Seo, Service, Area, Doc } from "./types";
+import type { MetaTag, Faq, Post, Seo, Service, Area, Doc } from "./types";
 import { getAreas, getSeo, getServices, getSite } from "./store";
 import { abs, siteUrl } from "./util";
+
+/* og: and similar tags need property= instead of name=, so MetaTags in the page adds those. */
+export const isProperty = (n: string) => /^(og|fb|article|product|business|place|profile|video|music):/i.test(n);
+const tagMap = (t: MetaTag[]) => { const o: Record<string, string> = {}; for (const x of t) if (x.name && x.content && !isProperty(x.name)) o[x.name] = x.content; return Object.keys(o).length ? o : undefined; };
 
 type Input = { path: string; title: string; description?: string; image?: string; seo?: Seo; type?: "website" | "article"; published?: string; modified?: string };
 
@@ -22,6 +26,7 @@ export async function meta({ path, title, description, image, seo, type = "websi
     robots: { index, follow: index, googleBot: { index, follow: index, "max-image-preview": "large", "max-snippet": -1 } },
     openGraph: { type, url, title: full, description: desc, siteName: site.name, locale: "en_US", images: [{ url: img }], ...(type === "article" ? { publishedTime: published, modifiedTime: modified } : {}) },
     twitter: { card: "summary_large_image", title: full, description: desc, images: [img] },
+    other: tagMap([...(s.metaTags ?? []), ...(seo?.metaTags ?? [])]),
     verification: { google: s.googleVerification || undefined, other: s.bingVerification ? { "msvalidate.01": s.bingVerification } : undefined },
   };
 }

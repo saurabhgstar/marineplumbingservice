@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Stage from "@/components/three/Stage";
-import { Ld, Offers, PageHead, RequestBlock } from "@/components/blocks";
+import { Below, Ld, Offers, PageHead, RequestBlock } from "@/components/blocks";
 import { crumbsLd, graph, meta } from "@/lib/seo";
 import { getPage, getServices } from "@/lib/store";
 
@@ -18,6 +18,7 @@ export default async function Services() {
           {s.price && <p className="row-price">{s.price}</p>}
         </Link></li>))}</ul></div>
       <div className="wrap sec"><Offers /></div>
+      <Below of="services" />
       <RequestBlock />
       <Ld data={graph(crumbsLd(crumbs))} />
     </>
