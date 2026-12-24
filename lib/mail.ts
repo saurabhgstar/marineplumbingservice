@@ -1,8 +1,9 @@
 import "server-only";
 import type { Form, Lead } from "./types";
 import { unlock } from "./secret";
-import { getForm } from "./store";
-import { siteUrl } from "./util";
+import { mailHtml, mailText, type Look, type Mail } from "./mail-html";
+import { getForm, getSite } from "./store";
+import { siteUrl, tel } from "./util";
 
 const line = (s = "") => s.replace(/[\r\n]+/g, " ").trim();
 export const emails = (s = "") => s.split(/[\s,;]+/).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).slice(0, 10);
@@ -19,22 +20,50 @@ async function account(f: Form) {
 }
 export const mailReady = (f: Form) => !!(f.smtpHost || process.env.SMTP_HOST) && emails(f.notifyEmail).length > 0;
 
+async function look(): Promise<Look> {
+  const s = await getSite();
+  return { name: s.name, address: `${[s.street, s.suite].filter(Boolean).join(", ")}, ${s.city}, ${s.region} ${s.zip}`, phone: s.phone, tel: tel(s.phone), url: siteUrl(), navy: s.colorNavy || "#0f2a4a", red: s.colorRed || "#c8211b" };
+}
+const both = (l: Look, m: Mail) => ({ html: mailHtml(l, m), text: mailText(l, m) });
+/* "Marine Plumbing Service <mail@…>" instead of a bare address. A name typed in the dashboard wins. */
+const sender = (from: string, name: string) => (from.includes("<") ? from : { name: line(name), address: from });
+const usPhone = (s: string) => { const d = s.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : s; };
+
 /* The request is already saved when this runs, so a failure here loses nothing. */
 export async function mailLead(lead: Lead, id: string) {
   const f = await getForm();
   const a = await account(f);
   if (!a) return;
-  const name = `${lead.firstName} ${lead.lastName}`.trim(), to = emails(f.notifyEmail);
+  const l = await look();
+  const name = line(`${lead.firstName} ${lead.lastName}`), to = emails(f.notifyEmail), phone = usPhone(lead.phone), first = line(lead.firstName);
+  const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const from = sender(a.from, l.name);
   if (to.length) await a.mail.sendMail({
-    from: a.from, to, replyTo: lead.email ? line(lead.email) : undefined,
-    subject: line(`${f.subject || "Service request"}: ${name}${lead.topic ? `, ${lead.topic}` : ""}${lead.city ? `, ${lead.city}` : ""}`),
-    text: [name, lead.phone, lead.email, [lead.street, lead.city, lead.zip].filter(Boolean).join(", "), "", lead.topic && `Needs help with: ${lead.topic}`, lead.issue, "", `Agreed to texts and calls: ${lead.consent ? "yes" : "no"}`, `Sent from: ${lead.page || "/"}`, `Open in dashboard: ${siteUrl()}/admin/leads/${id}/`].filter((x) => x !== undefined).join("\n"),
+    from, to, replyTo: lead.email ? { name, address: line(lead.email) } : undefined,
+    subject: line(`${f.subject || "Service request"}: ${[lead.topic, name, lead.city].filter(Boolean).join(", ")}`),
+    ...both(l, {
+      title: lead.topic || "New service request",
+      intro: `${name} sent a request on ${when}, Eastern time.`,
+      preview: [phone, lead.issue].filter(Boolean).join(". ").slice(0, 140),
+      quote: { label: `What ${first} wrote`, text: lead.issue },
+      rows: [
+        { label: "Name", value: name }, { label: "Phone", value: phone, href: tel(lead.phone) }, { label: "Email", value: lead.email, href: `mailto:${lead.email}` },
+        { label: "Street", value: lead.street }, { label: "City", value: lead.city }, { label: "Zip code", value: lead.zip },
+        { label: "Texts and calls", value: f.showConsent !== false ? (lead.consent ? "Agreed" : "Did not agree") : "" },
+      ],
+      buttons: [{ label: `Call ${first}`, href: tel(lead.phone), main: true }, { label: "Open in dashboard", href: `${siteUrl()}/admin/leads/${id}/` }],
+      note: lead.email ? `Reply to this email to write to ${first}.` : undefined,
+    }),
   });
   // Fixed wording only, so the form can't be used to send someone else's text to a stranger.
-  if (f.replyOn && emails(lead.email).length === 1) await a.mail.sendMail({ from: a.from, to: line(lead.email), replyTo: to[0], subject: line(f.replySubject || "We got your request"), text: f.replyText || "" });
+  if (f.replyOn && emails(lead.email).length === 1) {
+    const subject = line(f.replySubject || "We got your request");
+    await a.mail.sendMail({ from, to: line(lead.email), replyTo: to[0], subject, ...both(l, { title: subject, text: f.replyText || "", buttons: [{ label: `Call ${l.phone}`, href: l.tel, main: true }] }) });
+  }
 }
 export async function mailTest(to: string) {
   const a = await account(await getForm());
   if (!a) throw new Error("Add your email account below and save first.");
-  await a.mail.sendMail({ from: a.from, to, subject: "Test from your website", text: `Email from ${siteUrl()} works. New service requests will arrive like this.` });
+  const l = await look();
+  await a.mail.sendMail({ from: sender(a.from, l.name), to, subject: "Test from your website", ...both(l, { title: "Email is working", text: "New service requests from your website will arrive in this inbox.", buttons: [{ label: "Open the dashboard", href: `${siteUrl()}/admin/`, main: true }] }) });
 }

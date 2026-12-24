@@ -1,0 +1,38 @@
+{
+  "name": "marine-plumbing",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@react-three/fiber": "^9.8.2",
+    "html-react-parser": "^6.1.13",
+    "mysql2": "^3.27.0",
+    "next": "^16.5.3",
+    "nodemailer": "^11.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0",
+    "turndown": "^7.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/turndown": "^5.0.6",
+    "typescript": "^7.1.2"
+  }
+}
